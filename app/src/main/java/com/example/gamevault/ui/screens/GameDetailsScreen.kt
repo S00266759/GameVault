@@ -31,16 +31,7 @@ fun GameDetailsScreen(
     }
 
     val photo = remember(game.photoPath) {
-        game.photoPath?.let { path ->
-            runCatching {
-                BitmapFactory.decodeFile(
-                    path,
-                    BitmapFactory.Options().apply {
-                        inSampleSize = 4
-                    }
-                )?.asImageBitmap()
-            }.getOrNull()
-        }
+        loadCorrectedPhoto(game.photoPath)
     }
 
     Column(

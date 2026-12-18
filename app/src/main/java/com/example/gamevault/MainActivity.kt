@@ -325,7 +325,29 @@ fun GameVaultApp(
                     }
 
                     composable("camera") {
-                        CameraPlaceholder()
+                        CameraScreen(
+                            games = games,
+                            onSavePhoto = { game, path ->
+                                viewModel.updateGame(
+                                    game.copy(photoPath = path)
+                                ) {
+                                    navController.navigate("details/${game.id}") {
+                                        popUpTo("camera") {
+                                            inclusive = true
+                                        }
+                                    }
+
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            "Photo saved successfully."
+                                        )
+                                    }
+                                }
+                            },
+                            onBack = {
+                                navController.popBackStack()
+                            }
+                        )
                     }
 
                     composable(
@@ -335,8 +357,27 @@ fun GameVaultApp(
                                 type = NavType.IntType
                             }
                         )
-                    ) {
-                        CameraPlaceholder(
+                    ) { entry ->
+
+                        val id = entry.arguments
+                            ?.getInt("gameId") ?: 0
+
+                        CameraScreen(
+                            games = games,
+                            initialGameId = id,
+                            onSavePhoto = { game, path ->
+                                viewModel.updateGame(
+                                    game.copy(photoPath = path)
+                                ) {
+                                    navController.popBackStack()
+
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            "Photo saved successfully."
+                                        )
+                                    }
+                                }
+                            },
                             onBack = {
                                 navController.popBackStack()
                             }
@@ -362,40 +403,6 @@ private fun LoadingScreen() {
     }
 }
 
-@Composable
-private fun CameraPlaceholder(
-    onBack: (() -> Unit)? = null
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            Icons.Default.CameraAlt,
-            contentDescription = null,
-            modifier = Modifier.size(64.dp),
-            tint = MaterialTheme.colorScheme.primary
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        Text(
-            "Camera",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Text("Camera integration coming next.")
-
-        if (onBack != null) {
-            TextButton(onClick = onBack) {
-                Text("Go back")
-            }
-        }
-    }
-}
 
 @Composable
 private fun BasicSettingsScreen(
