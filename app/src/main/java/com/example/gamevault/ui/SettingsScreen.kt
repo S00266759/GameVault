@@ -16,6 +16,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gamevault.viewmodel.GameViewModel
+import android.Manifest
+import android.os.Build
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import android.widget.Toast
 
 @Composable
 fun SettingsScreen(viewModel: GameViewModel) {
@@ -215,6 +222,10 @@ fun SettingsScreen(viewModel: GameViewModel) {
             }
         }
 
+        SettingsHeading("REMINDERS")
+
+        ReminderSettings(viewModel)
+
         SettingsHeading("ABOUT")
 
         Card(
@@ -286,3 +297,157 @@ fun SettingsToggle(
         )
     }
 }
+
+@Composable
+private fun ReminderSettings(viewModel: GameViewModel) {
+
+    val context = LocalContext.current
+
+    val reminderEnabled by viewModel.reminderEnabled
+        .collectAsStateWithLifecycle()
+
+    val reminderFrequency by viewModel.reminderFrequency
+        .collectAsStateWithLifecycle()
+
+    var pendingTest by remember {
+        mutableStateOf(false)
+    }
+
+    val permissionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted ->
+
+            if (granted) {
+                if (pendingTest) {
+                    viewModel.sendTestReminder()
+                } else {
+                    viewModel.setReminderEnabled(true)
+                }
+            } else {
+                Toast.makeText(
+                    context,
+                    "Notification permission is required.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+
+            pendingTest = false
+        }
+
+    fun hasNotificationPermission(): Boolean {
+        return Build.VERSION.SDK_INT <
+                Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+
+            SettingsToggle(
+                title = "Backlog reminders",
+                description = "Receive reminders about unplayed games.",
+                checked = reminderEnabled,
+                onCheckedChange = { enabled ->
+
+                    if (!enabled) {
+                        viewModel.setReminderEnabled(false)
+                    } else if (hasNotificationPermission()) {
+                        viewModel.setReminderEnabled(true)
+                    } else {
+                        pendingTest = false
+
+                        permissionLauncher.launch(
+                            Manifest.permission.POST_NOTIFICATIONS
+                        )
+                    }
+                }
+            )
+
+            HorizontalDivider()
+
+            Text(
+                text = "Reminder frequency",
+                style = MaterialTheme.typography.titleSmall
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf("Daily", "Weekly", "Monthly")
+                    .forEach { frequency ->
+
+                        FilterChip(
+                            selected =
+                                reminderFrequency == frequency,
+                            onClick = {
+                                viewModel.setReminderFrequency(
+                                    frequency
+                                )
+                            },
+                            label = {
+                                Text(frequency)
+                            }
+                        )
+                    }
+            }
+
+            Text(
+                text = if (reminderEnabled) {
+                    "Schedule: $reminderFrequency reminders"
+                } else {
+                    "Reminders are currently disabled."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Text(
+                text = "Delivery times may vary depending on Android background scheduling.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            HorizontalDivider()
+
+            OutlinedButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    if (hasNotificationPermission()) {
+                        viewModel.sendTestReminder()
+
+                        Toast.makeText(
+                            context,
+                            "Test reminder queued.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        pendingTest = true
+
+                        permissionLauncher.launch(
+                            Manifest.permission.POST_NOTIFICATIONS
+                        )
+                    }
+                }
+            ) {
+                Text("Send test reminder")
+            }
+
+            Text(
+                text = "Requires at least one game in your backlog.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+

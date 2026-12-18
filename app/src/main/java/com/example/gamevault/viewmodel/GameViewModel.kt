@@ -7,6 +7,7 @@ import com.example.gamevault.data.Game
 import com.example.gamevault.data.GameDatabase
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import com.example.gamevault.workers.ReminderScheduler
 
 class GameViewModel(application: Application) :
     AndroidViewModel(application) {
@@ -138,6 +139,59 @@ class GameViewModel(application: Application) :
 
     fun updateLightLevel(lux: Float) {
         _lightLevel.value = lux
+    }
+
+    private val _reminderEnabled = MutableStateFlow(
+        preferences.getBoolean("reminder_enabled", false)
+    )
+    val reminderEnabled = _reminderEnabled.asStateFlow()
+
+    private val _reminderFrequency = MutableStateFlow(
+        preferences.getString(
+            "reminder_frequency",
+            "Weekly"
+        ) ?: "Weekly"
+    )
+    val reminderFrequency = _reminderFrequency.asStateFlow()
+
+    fun setReminderEnabled(enabled: Boolean) {
+        _reminderEnabled.value = enabled
+
+        preferences.edit()
+            .putBoolean("reminder_enabled", enabled)
+            .apply()
+
+        if (enabled) {
+            ReminderScheduler.schedule(
+                getApplication<Application>(),
+                _reminderFrequency.value
+            )
+        } else {
+            ReminderScheduler.cancel(
+                getApplication<Application>()
+            )
+        }
+    }
+
+    fun setReminderFrequency(frequency: String) {
+        _reminderFrequency.value = frequency
+
+        preferences.edit()
+            .putString("reminder_frequency", frequency)
+            .apply()
+
+        if (_reminderEnabled.value) {
+            ReminderScheduler.schedule(
+                getApplication<Application>(),
+                frequency
+            )
+        }
+    }
+
+    fun sendTestReminder() {
+        ReminderScheduler.sendTestReminder(
+            getApplication<Application>()
+        )
     }
 
     fun setSearchQuery(query: String) {
