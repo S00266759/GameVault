@@ -60,12 +60,10 @@ fun GameFormScreen(
         mutableStateOf(false)
     }
 
-    val titleError = showErrors && title.isBlank()
+    val titleValid = isGameTitleValid(title)
+    val titleError = showErrors && !titleValid
 
-    val yearValid = releaseYear.isBlank() ||
-            releaseYear.toIntOrNull()?.let {
-                it in 1950..2100
-            } == true
+    val yearValid = isReleaseYearValid(releaseYear)
 
     val platforms = listOf(
         "PC",
@@ -289,7 +287,7 @@ fun GameFormScreen(
             onClick = {
                 showErrors = true
 
-                if (title.isNotBlank() && yearValid) {
+                if (titleValid && yearValid) {
                     val game = (existingGame ?: Game()).copy(
                         title = title.trim(),
                         platform = platform,

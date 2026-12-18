@@ -1,17 +1,39 @@
 package com.example.gamevault
 
+import com.example.gamevault.ui.screens.isGameTitleValid
+import com.example.gamevault.ui.screens.isReleaseYearValid
 import org.junit.Test
-
 import org.junit.Assert.*
 
-/**
- * Example local unit test, which will execute on the development machine (host).
- *
- * See [testing documentation](http://d.android.com/tools/testing).
- */
 class ExampleUnitTest {
+
     @Test
-    fun addition_isCorrect() {
-        assertEquals(4, 2 + 2)
+    fun validTitleIsAccepted() {
+        assertTrue(isGameTitleValid("Zelda BOTW"))
+    }
+
+    @Test
+    fun emptyTitleIsRejected() {
+        assertFalse(isGameTitleValid(""))
+        assertFalse(isGameTitleValid("   "))
+    }
+
+    @Test
+    fun validReleaseYearIsAccepted() {
+        assertTrue(isReleaseYearValid("2017"))
+        assertTrue(isReleaseYearValid("1950"))
+        assertTrue(isReleaseYearValid("2100"))
+    }
+
+    @Test
+    fun invalidReleaseYearIsRejected() {
+        assertFalse(isReleaseYearValid("1949"))
+        assertFalse(isReleaseYearValid("2101"))
+        assertFalse(isReleaseYearValid("abcd"))
+    }
+
+    @Test
+    fun emptyReleaseYearIsAllowed() {
+        assertTrue(isReleaseYearValid(""))
     }
 }
