@@ -83,6 +83,63 @@ class GameViewModel(application: Application) :
         emptyList()
     )
 
+    private val _shakeEnabled = MutableStateFlow(
+        preferences.getBoolean("shake_enabled", false)
+    )
+    val shakeEnabled = _shakeEnabled.asStateFlow()
+
+    private val _adaptiveLightingEnabled = MutableStateFlow(
+        preferences.getBoolean("adaptive_lighting", false)
+    )
+    val adaptiveLightingEnabled =
+        _adaptiveLightingEnabled.asStateFlow()
+
+    private val _prioritiseUnfinished = MutableStateFlow(
+        preferences.getBoolean("prioritise_unfinished", true)
+    )
+    val prioritiseUnfinished =
+        _prioritiseUnfinished.asStateFlow()
+
+    private val _hapticEnabled = MutableStateFlow(
+        preferences.getBoolean("haptic_enabled", true)
+    )
+    val hapticEnabled = _hapticEnabled.asStateFlow()
+
+    private val _lightLevel = MutableStateFlow(0f)
+    val lightLevel = _lightLevel.asStateFlow()
+
+    fun setShakeEnabled(enabled: Boolean) {
+        _shakeEnabled.value = enabled
+        preferences.edit()
+            .putBoolean("shake_enabled", enabled)
+            .apply()
+    }
+
+    fun setAdaptiveLightingEnabled(enabled: Boolean) {
+        _adaptiveLightingEnabled.value = enabled
+        preferences.edit()
+            .putBoolean("adaptive_lighting", enabled)
+            .apply()
+    }
+
+    fun setPrioritiseUnfinished(enabled: Boolean) {
+        _prioritiseUnfinished.value = enabled
+        preferences.edit()
+            .putBoolean("prioritise_unfinished", enabled)
+            .apply()
+    }
+
+    fun setHapticEnabled(enabled: Boolean) {
+        _hapticEnabled.value = enabled
+        preferences.edit()
+            .putBoolean("haptic_enabled", enabled)
+            .apply()
+    }
+
+    fun updateLightLevel(lux: Float) {
+        _lightLevel.value = lux
+    }
+
     fun setSearchQuery(query: String) {
         _searchQuery.value = query
     }

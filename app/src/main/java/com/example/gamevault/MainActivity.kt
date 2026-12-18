@@ -23,6 +23,9 @@ import com.example.gamevault.ui.screens.*
 import com.example.gamevault.ui.theme.GameVaultTheme
 import com.example.gamevault.viewmodel.GameViewModel
 import kotlinx.coroutines.launch
+import com.example.gamevault.sensors.DeviceSensors
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 
 class MainActivity : ComponentActivity() {
 
@@ -37,7 +40,32 @@ class MainActivity : ComponentActivity() {
             val darkTheme by gameViewModel.darkTheme
                 .collectAsStateWithLifecycle()
 
-            GameVaultTheme(darkTheme = darkTheme) {
+            val adaptiveLighting by gameViewModel.adaptiveLightingEnabled
+                .collectAsStateWithLifecycle()
+
+            val lightLevel by gameViewModel.lightLevel
+                .collectAsStateWithLifecycle()
+
+            var automaticDarkTheme by remember {
+                mutableStateOf(darkTheme)
+            }
+
+            LaunchedEffect(lightLevel, adaptiveLighting) {
+                if (adaptiveLighting) {
+                    when {
+                        lightLevel < 40f -> automaticDarkTheme = true
+                        lightLevel > 100f -> automaticDarkTheme = false
+                    }
+                }
+            }
+
+            val effectiveTheme = if (adaptiveLighting) {
+                automaticDarkTheme
+            } else {
+                darkTheme
+            }
+
+            GameVaultTheme(darkTheme = effectiveTheme) {
                 GameVaultApp(gameViewModel)
             }
         }
@@ -70,6 +98,59 @@ fun GameVaultApp(
     }
 
     val scope = rememberCoroutineScope()
+
+    val shakeEnabled by viewModel.shakeEnabled
+        .collectAsStateWithLifecycle()
+
+    val adaptiveLighting by viewModel.adaptiveLightingEnabled
+        .collectAsStateWithLifecycle()
+
+    val prioritiseUnfinished by viewModel.prioritiseUnfinished
+        .collectAsStateWithLifecycle()
+
+    val hapticEnabled by viewModel.hapticEnabled
+        .collectAsStateWithLifecycle()
+
+    val hapticFeedback = LocalHapticFeedback.current
+
+    DeviceSensors(
+        shakeEnabled = shakeEnabled &&
+                (currentRoute == "dashboard" ||
+                        currentRoute == "library"),
+        adaptiveLightingEnabled = adaptiveLighting,
+        onShake = {
+            val randomGame = viewModel.pickRandomGame(
+                unfinishedOnly = prioritiseUnfinished
+            )
+
+            if (randomGame != null) {
+                if (hapticEnabled) {
+                    hapticFeedback.performHapticFeedback(
+                        HapticFeedbackType.LongPress
+                    )
+                }
+
+                navController.navigate(
+                    "details/${randomGame.id}"
+                )
+
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        "Random pick: ${randomGame.title}"
+                    )
+                }
+            } else {
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        "No eligible games to choose from."
+                    )
+                }
+            }
+        },
+        onLightChanged = { lux ->
+            viewModel.updateLightLevel(lux)
+        }
+    )
 
     val navigationItems = listOf(
         NavigationItem(
@@ -385,7 +466,7 @@ fun GameVaultApp(
                     }
 
                     composable("settings") {
-                        BasicSettingsScreen(viewModel)
+                        SettingsScreen(viewModel)
                     }
                 }
             }
