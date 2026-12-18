@@ -151,7 +151,7 @@ The application starts with an empty collection. Games can be added through the 
 
 The application was planned using Figma wireframes and an interactive prototype covering the main screens, navigation flows, interface states, responsive layouts and light and dark themes.
 
-[Figma – GameVault Wireframes and Prototype](https://www.figma.com/design/FnVob8OTwt3fFPF532J9Dp/GameVault-%E2%80%93-Mobile-App-Wireframes---Prototype?node-id=0-1&p=f&t=LseZT8TdQjqQXVJe-0)
+[Figma – GameVault Wireframes and Prototype](https://www.figma.com/proto/FnVob8OTwt3fFPF532J9Dp/GameVault-%E2%80%93-Mobile-App-Wireframes---Prototype?node-id=2-2&t=pKU2IieLCjvFVAvv-1&scaling=scale-down&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=2%3A2&show-proto-sidebar=1)
 
 The visual identity uses a dark green background, lime green accents, rounded Material 3 components and consistent typography.
 
